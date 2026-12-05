@@ -1,4 +1,6 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using SmartMenu.API.Auth;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore; // FirstOrDefaultAsync için bu lazım
 using SmartMenu.API.Data;
 using SmartMenu.API.Models; // Settings sınıfı için bu lazım
@@ -7,6 +9,7 @@ namespace SmartMenu.API.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
+    [Authorize(Roles = Roles.Admin)]
     public class SettingsController : ControllerBase
     {
         private readonly AppDbContext _context;
@@ -18,6 +21,7 @@ namespace SmartMenu.API.Controllers
 
         // Ayarları Getir
         [HttpGet]
+        [AllowAnonymous]
         public async Task<IActionResult> Get()
         {
             var settings = await _context.Settings.FirstOrDefaultAsync();

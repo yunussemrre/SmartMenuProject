@@ -1,9 +1,12 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using SmartMenu.API.Auth;
+using Microsoft.AspNetCore.Mvc;
 
 namespace SmartMenu.API.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
+    [Authorize(Roles = Roles.Admin)]
     public class UploadController : ControllerBase
     {
         private readonly IWebHostEnvironment _env;

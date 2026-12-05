@@ -4,6 +4,7 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 
 // Ayarlar ve Tipler
 import { API_URL } from './api/config'
+import { clearAuth, getStoredUser } from './api/auth'
 import type { Category, Product, Table, User, Settings } from './types'
 
 // Sayfalar
@@ -25,35 +26,38 @@ function App() {
   const [settings, setSettings] = useState<Settings | null>(null);
 
   // KULLANICIYI HAFIZADAN ÇEK (Sayfa yenilense de çıkış yapmaz)
-  const [user, setUser] = useState<User | null>(() => {
-    const savedUser = localStorage.getItem('loggedUser');
-    return savedUser ? JSON.parse(savedUser) : null;
-  });
+  // Token ile birlikte kaydedilmiş kullanıcı (token yoksa oturum yok sayılır)
+  const [user, setUser] = useState<User | null>(() => getStoredUser());
 
   const handleLogin = (userData: User) => {
-    setUser(userData);
-    localStorage.setItem('loggedUser', JSON.stringify(userData));
+    setUser(userData); // Token, Login sayfasında saveAuth ile kaydedildi
+    fetchData(); // Masalar gibi personele özel verileri giriş sonrası yükle
   };
 
   const handleLogout = () => {
     setUser(null);
-    localStorage.removeItem('loggedUser');
+    clearAuth();
   };
 
   const fetchData = async () => {
-    try {
-      const [c, p, t, s] = await Promise.all([
-        axios.get(`${API_URL}/Categories`),
-        axios.get(`${API_URL}/Products`),
-        axios.get(`${API_URL}/Tables`),
-        axios.get(`${API_URL}/Settings`)
-      ]);
-      setCategories(c.data);
-      setProducts(p.data);
-      setTables(t.data);
-      setSettings(s.data);
-    } catch (e) {
-      console.error("Veri çekme hatası:", e);
+    // Menü verileri herkese açık; masalar sadece giriş yapmış personele.
+    const [c, p, s] = await Promise.allSettled([
+      axios.get(`${API_URL}/Categories`),
+      axios.get(`${API_URL}/Products`),
+      axios.get(`${API_URL}/Settings`)
+    ]);
+    if (c.status === 'fulfilled') setCategories(c.value.data);
+    if (p.status === 'fulfilled') setProducts(p.value.data);
+    if (s.status === 'fulfilled') setSettings(s.value.data);
+    [c, p, s].forEach(r => { if (r.status === 'rejected') console.error("Veri çekme hatası:", r.reason); });
+
+    if (getStoredUser()) {
+      try {
+        const t = await axios.get(`${API_URL}/Tables`);
+        setTables(t.data);
+      } catch (e) {
+        console.error("Masa verisi çekilemedi:", e);
+      }
     }
   };
 
