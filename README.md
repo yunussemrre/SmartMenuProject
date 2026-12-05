@@ -76,12 +76,33 @@ npm install
 npm run dev
 ```
 
+## Kimlik Dogrulama ve Yetkilendirme
+
+- Personel girisi `POST /api/Auth/login` ile yapilir; basarili giriste **JWT** token doner.
+- Sifreler veritabaninda **BCrypt** hash'i olarak saklanir. Eski duz metin kayitlar ilk basarili giriste otomatik olarak hash'e cevrilir.
+- Endpoint'ler rol bazli korunur (`Admin`, `Waiter`, `Cashier`, `Chef`). Musteri tabletinin kullandigi menu, ayarlar, QR ve garson cagirma endpoint'leri herkese aciktir.
+- Swagger'da sag ustteki **Authorize** butonuna token girilerek korumali endpoint'ler denenebilir.
+
+### JWT anahtari
+
+Anahtar repoya yazilmaz. Gelistirmede verilmezse uygulama gecici bir anahtar uretir (her yeniden baslatmada oturumlar duser). Kalici bir anahtar icin:
+
+```bash
+cd SmartMenu.API
+dotnet user-secrets init
+dotnet user-secrets set "Jwt:Key" "en-az-32-karakterlik-gizli-bir-anahtar-yazin"
+```
+
+Uretimde `Jwt__Key` ortam degiskeni zorunludur.
+
 ## Varsayilan Giris Bilgileri (Demo)
+
+Veritabaninda hic kullanici yoksa uygulama ilk acilista bir yonetici olusturur (sadece Development ortaminda varsayilan sifre kullanilir; uretimde `Seed__AdminPassword` verilmelidir):
 
 | Rol | Kullanici Adi | Sifre |
 |-----|---------------|-------|
 | Yonetici (Admin) | admin | 1234 |
-| Garson (Waiter) | garson1 | 123 |
-| Asci (Chef) | asci1 | 123 |
+
+Diger personel (garson, kasa, asci) Admin panelinden eklenir.
 
 Bu proje, kurumsal olcekte bir isletme yonetim mimarisi ornegi olarak gelistirilmistir.

@@ -3,6 +3,7 @@ import axios from 'axios';
 import { useNavigate, Link } from 'react-router-dom';
 import { API_URL } from '../api/config';
 import type { User } from '../types';
+import { saveAuth, type LoginResponse } from '../api/auth';
 
 export const Login = ({ onLogin }: { onLogin: (user: User) => void }) => {
   const [u, setU] = useState('');
@@ -12,16 +13,19 @@ export const Login = ({ onLogin }: { onLogin: (user: User) => void }) => {
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const res = await axios.get(`${API_URL}/Users`);
-      const user = res.data.find((user: any) => user.username === u && user.password === p);
-      if (user) {
-        onLogin(user);
-        if (user.role === 'Waiter') navigate('/waiter');
-        else if (user.role === 'Cashier') navigate('/cashier');
-        else if (user.role === 'Admin') navigate('/admin');
-        else if (user.role === 'Chef') navigate('/kitchen'); // YENİ
-      } else alert("Hatalı Giriş!");
-    } catch (e) { alert("Sistem Hatası!"); }
+      // Şifre kontrolü artık sunucuda yapılıyor; başarılı girişte JWT token dönüyor
+      const res = await axios.post<LoginResponse>(`${API_URL}/Auth/login`, { username: u, password: p });
+      saveAuth(res.data);
+      const user = res.data.user;
+      onLogin(user);
+      if (user.role === 'Waiter') navigate('/waiter');
+      else if (user.role === 'Cashier') navigate('/cashier');
+      else if (user.role === 'Admin') navigate('/admin');
+      else if (user.role === 'Chef') navigate('/kitchen');
+    } catch (e) {
+      if (axios.isAxiosError(e) && e.response?.status === 401) alert("Hatalı Giriş!");
+      else alert("Sistem Hatası!");
+    }
   };
 
   return (

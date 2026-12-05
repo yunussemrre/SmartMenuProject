@@ -1,4 +1,6 @@
-﻿using System;
+﻿using Microsoft.AspNetCore.Authorization;
+using SmartMenu.API.Auth;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -12,6 +14,7 @@ namespace SmartMenu.API.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
+    [Authorize]
     public class OrdersController : ControllerBase
     {
         private readonly AppDbContext _context;
@@ -45,6 +48,7 @@ namespace SmartMenu.API.Controllers
         // PUT: api/Orders/5
         // To protect from overposting attacks, see https://go.microsoft.com/fwlink/?linkid=2123754
         [HttpPut("{id}")]
+        [Authorize(Roles = Roles.Admin + "," + Roles.Cashier)]
         public async Task<IActionResult> PutOrder(int id, Order order)
         {
             if (id != order.Id)
@@ -76,6 +80,7 @@ namespace SmartMenu.API.Controllers
         // POST: api/Orders
         // To protect from overposting attacks, see https://go.microsoft.com/fwlink/?linkid=2123754
         [HttpPost]
+        [Authorize(Roles = Roles.Admin + "," + Roles.Waiter)]
         public async Task<ActionResult<Order>> PostOrder(Order order)
         {
             _context.Orders.Add(order);
@@ -84,6 +89,7 @@ namespace SmartMenu.API.Controllers
             return CreatedAtAction("GetOrder", new { id = order.Id }, order);
         }
         [HttpPatch("{id}/status")]
+        [Authorize(Roles = Roles.Admin + "," + Roles.Waiter + "," + Roles.Chef)]
         public async Task<IActionResult> UpdateStatus(int id, [FromBody] string newStatus)
         {
             var order = await _context.Orders.FindAsync(id);
@@ -95,6 +101,7 @@ namespace SmartMenu.API.Controllers
         }
         // DELETE: api/Orders/5
         [HttpDelete("{id}")]
+        [Authorize(Roles = Roles.Admin)]
         public async Task<IActionResult> DeleteOrder(int id)
         {
             var order = await _context.Orders.FindAsync(id);

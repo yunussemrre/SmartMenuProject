@@ -1,4 +1,6 @@
-﻿using System;
+﻿using Microsoft.AspNetCore.Authorization;
+using SmartMenu.API.Auth;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -12,6 +14,7 @@ namespace SmartMenu.API.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
+    [Authorize]
     public class TablesController : ControllerBase
     {
         private readonly AppDbContext _context;
@@ -39,15 +42,18 @@ namespace SmartMenu.API.Controllers
 
         // api/Tables/ByCode/QR1
         [HttpGet("ByCode/{code}")]
-        public async Task<ActionResult<Table>> GetTableByCode(string code)
+        [AllowAnonymous]
+        public async Task<IActionResult> GetTableByCode(string code)
         {
             var table = await _context.Tables.FirstOrDefaultAsync(t => t.QRKey == code);
             if (table == null) return NotFound();
-            return table;
+            // Anonim endpoint: aktivasyon kodu gibi alanları dışarı verme
+            return Ok(new { id = table.Id, tableNumber = table.TableNumber });
         }
 
         // PUT: api/Tables/5
         [HttpPut("{id}")]
+        [Authorize(Roles = Roles.Admin + "," + Roles.Waiter + "," + Roles.Cashier)]
         public async Task<IActionResult> PutTable(int id, Table table)
         {
             if (id != table.Id) return BadRequest();
@@ -63,6 +69,7 @@ namespace SmartMenu.API.Controllers
 
         // POST: api/Tables (YENİLENMİŞ - OTOMATİK QR ÜRETEN)
         [HttpPost]
+        [Authorize(Roles = Roles.Admin)]
         public async Task<ActionResult<Table>> PostTable(Table table)
         {
             // Eğer QR kodu boşsa sistem otomatik üretir
@@ -78,6 +85,7 @@ namespace SmartMenu.API.Controllers
 
         // DELETE: api/Tables/5
         [HttpDelete("{id}")]
+        [Authorize(Roles = Roles.Admin)]
         public async Task<IActionResult> DeleteTable(int id)
         {
             var table = await _context.Tables.FindAsync(id);
@@ -89,6 +97,7 @@ namespace SmartMenu.API.Controllers
 
         // 🟢 MASAYI AKTİF ET (Garsonun kullandığı)
         [HttpPost("{id}/activate")]
+        [Authorize(Roles = Roles.Admin + "," + Roles.Waiter)]
         public async Task<IActionResult> ActivateTable(int id)
         {
             var table = await _context.Tables.FindAsync(id);
@@ -106,6 +115,7 @@ namespace SmartMenu.API.Controllers
 
         // 🔵 TABLET İÇİN AKTİVASYON KODU ÜRET (Adminin kullandığı)
         [HttpPost("{id}/generate-code")]
+        [Authorize(Roles = Roles.Admin)]
         public async Task<IActionResult> GenerateCode(int id)
         {
             var table = await _context.Tables.FindAsync(id);
@@ -121,6 +131,7 @@ namespace SmartMenu.API.Controllers
 
         // 🟡 KOD DOĞRULAMA (Tabletin kurulumda kullandığı)
         [HttpPost("verify-code/{code}")]
+        [AllowAnonymous]
         public async Task<IActionResult> VerifyCode(string code)
         {
             var table = await _context.Tables.FirstOrDefaultAsync(t => t.ActivationCode == code);

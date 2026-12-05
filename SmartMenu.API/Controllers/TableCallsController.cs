@@ -1,4 +1,6 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using SmartMenu.API.Auth;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using SmartMenu.API.Data;
@@ -9,6 +11,7 @@ namespace SmartMenu.API.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
+    [Authorize]
     public class TableCallsController : ControllerBase
     {
         private readonly AppDbContext _context;
@@ -24,6 +27,7 @@ namespace SmartMenu.API.Controllers
         public async Task<ActionResult<IEnumerable<TableCall>>> GetTableCalls() => await _context.TableCalls.ToListAsync();
 
         [HttpPost]
+        [AllowAnonymous] // Müşteri tableti garson çağırır
         public async Task<ActionResult<TableCall>> PostTableCall(TableCall tableCall)
         {
             _context.TableCalls.Add(tableCall);
@@ -43,6 +47,7 @@ namespace SmartMenu.API.Controllers
         }
 
         [HttpDelete("{id}")]
+        [Authorize(Roles = Roles.Admin + "," + Roles.Waiter)]
         public async Task<IActionResult> DeleteTableCall(int id)
         {
             var call = await _context.TableCalls.FindAsync(id);
@@ -58,6 +63,7 @@ namespace SmartMenu.API.Controllers
 
         // --- 🏃 GARSON ÇAĞRIYI SAHİPLENME METODU ---
         [HttpPatch("{id}/assign")]
+        [Authorize(Roles = Roles.Admin + "," + Roles.Waiter)]
         public async Task<IActionResult> AssignWaiter(int id, [FromBody] string waiterName)
         {
             var call = await _context.TableCalls.FindAsync(id);
